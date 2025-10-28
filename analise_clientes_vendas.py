@@ -21,29 +21,27 @@ from reportlab.lib import colors
 # ===================== utilidades de dados =====================
 
 def normalizar_colunas(df: pd.DataFrame) -> pd.DataFrame:
-    """Padroniza cabeçalhos (minúsculas + underscore)."""
     df = df.copy()
     df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
     return df
 
-def para_numero(s: pd.Series) -> pd.Series:
-    """Converte série para numérico aceitando vírgula decimal."""
+"""Converter série para numérico para poder aceitar vírgula."""
+def conv_para_numero(s: pd.Series) -> pd.Series:
     if pd.api.types.is_numeric_dtype(s): return s
     return pd.to_numeric(s.astype(str).str.replace(",", ".").str.replace(" ", ""), errors="coerce")
 
-def para_data(s: pd.Series) -> pd.Series:
-    """Converte série para datetime (dia-primeiro)."""
+"""Converte série para datetime."""
+def conv_para_data(s: pd.Series) -> pd.Series:
     if pd.api.types.is_datetime64_any_dtype(s): return s
     return pd.to_datetime(s, errors="coerce", dayfirst=True)
 
 def garantir_total(df: pd.DataFrame, col_qtd: str, col_preco: str, col_total: str) -> str:
-    """Garante coluna 'total' (se ausente ou NaN, cria qtd*preço)."""
     if not col_total or col_total not in df.columns:
-        df["valor_total_calc"] = para_numero(df[col_qtd]) * para_numero(df[col_preco])
+        df["valor_total_calc"] = conv_para_numero(df[col_qtd]) * conv_para_numero(df[col_preco])
         return "valor_total_calc"
-    df[col_total] = para_numero(df[col_total])
+    df[col_total] = conv_para_numero(df[col_total])
     if df[col_total].notna().sum() == 0:
-        df["valor_total_calc"] = para_numero(df[col_qtd]) * para_numero(df[col_preco])
+        df["valor_total_calc"] = conv_para_numero(df[col_qtd]) * conv_para_numero(df[col_preco])
         return "valor_total_calc"
     return col_total
 
@@ -80,7 +78,7 @@ def salvar_fig(png: str):
 # ===================== gráficos solicitados =====================
 
 def hist_idade(df: pd.DataFrame, col_idade: str, saida_png: str):
-    dados = para_numero(df[col_idade]).dropna()
+    dados = conv_para_numero(df[col_idade]).dropna()
     if dados.empty: return None
     q1, q3 = np.percentile(dados, [25, 75]); iqr = max(q3 - q1, 1e-9)
     bw = 2 * iqr * (len(dados) ** (-1/3))
@@ -260,10 +258,10 @@ def executar_analise(caminho_excel: str,
     df = pd.read_excel(caminho_excel)
     df = normalizar_colunas(df)
 
-    if col_data in df.columns:   df[col_data]  = para_data(df[col_data])
-    if col_idade in df.columns:  df[col_idade] = para_numero(df[col_idade])
-    if col_qtd in df.columns:    df[col_qtd]   = para_numero(df[col_qtd])
-    if col_preco in df.columns:  df[col_preco] = para_numero(df[col_preco])
+    if col_data in df.columns:   df[col_data]  = conv_para_data(df[col_data])
+    if col_idade in df.columns:  df[col_idade] = conv_para_numero(df[col_idade])
+    if col_qtd in df.columns:    df[col_qtd]   = conv_para_numero(df[col_qtd])
+    if col_preco in df.columns:  df[col_preco] = conv_para_numero(df[col_preco])
 
     col_total = garantir_total(df, col_qtd, col_preco, col_total)
 
